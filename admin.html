@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Deadlywave — Admin Keys</title>
+<link rel="icon" href="data:," />
+<style>
+  /* Reset + layout */
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial; background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); min-height:100vh; color:#eef2ff; padding:28px}
+  .container{max-width:1200px;margin:0 auto}
+  .card{background:rgba(255,255,255,0.06);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:18px;margin-bottom:18px}
+  header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+  h1{font-size:20px;background:linear-gradient(90deg,#ff6b6b,#feca57,#48dbfb);-webkit-background-clip:text;background-clip:text;color:transparent}
+  p.lead{opacity:0.9;font-size:13px}
+  .grid{display:grid;gap:16px}
+  .grid.cols-3{grid-template-columns:repeat(3,1fr)}
+  .grid.cols-2{grid-template-columns:repeat(2,1fr)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat{padding:12px;border-radius:10px;text-align:center;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))}
+  .stat .num{font-size:20px;font-weight:700}
+  .muted{opacity:0.85;font-size:12px}
+  form.row{display:flex;gap:8px;align-items:center}
+  input,select,button,textarea{font-family:inherit}
+  input,select,textarea{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.25);color:#fff;width:100%}
+  button{padding:10px 12px;border-radius:8px;border:0;background:linear-gradient(90deg,#667eea,#764ba2);color:white;cursor:pointer}
+  .btn-danger{background:linear-gradient(90deg,#ff6b6b,#ee5a24)}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+  .small{font-size:13px;padding:8px 10px}
+  .flex{display:flex;gap:8px;align-items:center}
+  .right{margin-left:auto}
+  .table{width:100%;border-collapse:collapse;margin-top:10px}
+  .table th,.table td{padding:8px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03);font-size:13px}
+  .scroll{max-height:300px;overflow:auto;padding-right:6px}
+  .hint{font-family:monospace;background:rgba(255,255,255,0.02);padding:6px;border-radius:6px}
+  .chip{display:inline-block;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:12px}
+  .badge-success{color:#00ffdf}
+  .badge-danger{color:#ff8b8b}
+  .footer{font-size:13px;opacity:0.8;margin-top:8px;text-align:center}
+  @media(max-width:900px){.grid.cols-3{grid-template-columns:1fr}.grid.cols-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>🔑 Deadlywave — Admin Panel</h1>
+      <p class="lead">Panel de administración de keys · HWID · logs · blacklist</p>
+    </div>
+    <div class="flex">
+      <div class="chip" id="mock-indicator">Modo: <strong id="mode-text">Auto (backend?)</strong></div>
+      <button class="small btn-ghost" id="btn-refresh">Actualizar</button>
+      <button class="small" id="btn-export">Export CSV</button>
+    </div>
+  </header>
+
+  <!-- STATS -->
+  <section class="card">
+    <div class="stats" id="stats">
+      <div class="stat">
+        <div class="num" id="totalKeys">—</div>
+        <div class="muted">Total keys</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="activeKeys">—</div>
+        <div class="muted">Activas</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="blacklistedCount">—</div>
+        <div class="muted">HWIDs bloqueados</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="todayUsage">—</div>
+        <div class="muted">Usos hoy</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid cols-3">
+    <!-- GENERATE KEYS -->
+    <section class="card">
+      <h3>Generar keys</h3>
+      <form id="form-generate" class="row" onsubmit="return false">
+        <div style="flex:2">
+          <label class="muted">Cantidad</label>
+          <input type="number" id="gen-qty" min="1" value="1" />
+        </div>
+        <div style="flex:3">
+          <label class="muted">Duración (días; 0 = permanente)</label>
+          <input type="number" id="gen-days" min="0" value="30" />
+        </div>
+        <div style="flex:3">
+          <label class="muted">Bind HWID</label>
+          <select id="gen-bind">
+            <option value="none">No</option>
+            <option value="optional">Opcional (bind 1ª vez)</option>
+            <option value="required">Requerido</option>
+          </select>
+        </div>
+      </form>
+      <div style="margin-top:10px" class="flex">
+        <button id="btn-generate" class="small">Generar</button>
+        <button id="btn-clear-gen" class="small btn-ghost">Limpiar</button>
+        <div class="right" style="font-size:12px;color:#cbd5ff;opacity:0.9">Nota: la key se muestra UNA VEZ</div>
+      </div>
+
+      <div id="generated-area" style="margin-top:12px"></div>
+    </section>
+
+    <!-- KEYS LIST -->
+    <section class="card">
+      <h3>Keys activas</h3>
+      <div class="scroll" id="keys-list">
+        <table class="table" id="tbl-keys">
+          <thead>
+            <tr><th>#</th><th>Key (hint)</th><th>Owner</th><th>Expira</th><th>Uses</th><th>Acciones</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BLACKLIST -->
+    <section class="card">
+      <h3>Blacklist HWID</h3>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input id="black-hwid" placeholder="Introducir HWID (o parte)..." />
+        <button id="btn-add-black" class="small btn-danger">Añadir</button>
+      </div>
+      <div class="scroll" id="blacklist-area">
+        <table class="table" id="tbl-black">
+          <thead><tr><th>HWID</th><th>Reason</th><th>Fecha</th><th>Acción</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- LOGS -->
+  <section class="card">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <h3 style="margin:0">Logs</h3>
+      <div class="right" style="display:flex;gap:8px;align-items:center">
+        <input id="filter-discord" placeholder="Filtrar Discord/username" style="width:220px" />
+        <input id="filter-hwid" placeholder="Filtrar HWID" style="width:220px" />
+        <button id="btn-filter" class="small btn-ghost">Filtrar</button>
+        <button id="btn-clear" class="small">Limpiar</button>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <table class="table" id="tbl-logs">
+        <thead>
+          <tr><th>#</th><th>Acción</th><th>Key</th><th>Discord/User</th><th>HWID</th><th>IP</th><th>Fecha</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="footer card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>Deadlywave Admin • UI demo</div>
+      <div><small>Recuerda cambiar las rutas API en la variable <code>API</code> del script si usas endpoints distintos.</small></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/*
+  Admin front-end JS
+  - Cambia rutas API si quieres
+  - Si backend no responde el panel entra en modo MOCK (datos de ejemplo)
+*/
+const API = {
+  stats: '/api/stats',
+  keys: '/api/keys',
+  generate: '/api/generate',
+  logs: '/api/logs',
+  revoke: '/api/revoke',
+  blacklist: '/api/blacklist'
+};
+
+let MOCK_MODE = false;
+let MOCK = {
+  stats:{total:2,active:2,blacklisted:1,today:3},
+  keys:[
+    {id:1,hint:'DEAD-WAVE-2024',owner:'owner#1234',expires:9999999999,uses:5,hwid:null,created:1703980800},
+    {id:2,hint:'TEST-KEY1-WORK',owner:'tester#222',expires:Math.floor(Date.now()/1000)+(30*24*3600),uses:1,hwid:null,created:Math.floor(Date.now()/1000)}
+  ],
+  logs:[
+    {timestamp:Date.now()-3600*1000,action:'successful_auth',key:'DEAD-WAVE-2024',discord:'owner#1234',hwid:'ABC123...DEF',ip:'1.2.3.4'},
+    {timestamp:Date.now()-7200*1000,action:'auth_attempt',key:'BAD-KEY',discord:'hacker#000',hwid:'BADHWID..',ip:'5.6.7.8'}
+  ],
+  blacklist:[
+    {hwid:'BADHWID..',reason:'HWID Mismatch',blacklisted_at:Math.floor(Date.now()/1000)-3600}
+  ]
+};
+
+const $ = id => document.getElementById(id);
+const qs = sel => document.querySelector(sel);
+
+/* Helper: safe fetch with timeout */
+async function safeFetch(url, opts={}) {
+  const controller = new AbortController();
+  const id = setTimeout(()=>controller.abort(),4000);
+  try {
+    const res = await fetch(url, {...opts, signal:controller.signal});
+    clearTimeout(id);
+    if (!res.ok) throw new Error('bad response');
+    return res.json();
+  } catch(e){
+    clearTimeout(id);
+    throw e;
+  }
+}
+
+/* Try backend; if fail -> mock mode */
+async function checkBackend() {
+  try {
+    // ping stats endpoint
+    const data = await safeFetch(API.stats, {method:'GET'});
+    MOCK_MODE = false;
+    $('mode-text').textContent = 'Backend OK';
+    return data;
+  } catch(e) {
+    MOCK_MODE = true;
+    $('mode-text').textContent = 'Mock ON (no backend)';
+    return MOCK.stats;
+  }
+}
+
+/* Load stats */
+async function loadStats() {
+  try {
+    const data = MOCK_MODE ? MOCK.stats : await safeFetch(API.stats);
+    $('totalKeys').textContent = data.total ?? 0;
+    $('activeKeys').textContent = data.active ?? 0;
+    $('blacklistedCount').textContent = data.blacklisted ?? 0;
+    $('todayUsage').textContent = data.today ?? 0;
+  } catch(e){
+    console.error('stats',e);
+  }
+}
+
+/* Load keys */
+async function loadKeys() {
+  const tbody = qs('#tbl-keys tbody');
+  tbody.innerHTML = '<tr><td colspan="6">Cargando...</td></tr>';
+  try {
+    const data = MOCK_MODE ? MOCK.keys : await safeFetch(API.keys);
+    tbody.innerHTML = '';
+    (data || []).forEach((k,i)=>{
+      const expiresText = k.expires && k.expires>99999999 ? 'Perpetua' : (k.expires? new Date(k.expires*1000).toLocaleString() : '—');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${i+1}</td>
+                      <td><span class="hint">${k.hint||k.key||'—'}</span></td>
+                      <td>${k.owner||'—'}</td>
+                      <td>${expiresText}</td>
+                      <td>${k.uses||0}</td>
+                      <td>
+                        <div style="display:flex;gap:6px">
+                          <button class="small" data-copy="${k.hint||k.key}">Copiar</button>
+                          <button class="small btn-danger" data-revoke="${k.id||k.hint}">Revocar</button>
+                        </div>
+                      </td>`;
+      tbody.appendChild(tr);
+    });
+
+    // attach events
+    tbody.querySelectorAll('button[data-copy]').forEach(btn=>{
+      btn.addEventListener('click',ev=>{
+        const v = ev.currentTarget.getAttribute('data-copy')||'';
+        navigator.clipboard.writeText(v).then(()=>alert('Key copiada al portapapeles'));
+      });
+    });
+    tbody.querySelectorAll('button[data-revoke]').forEach(btn=>{
+      btn.addEventListener('click',async ev=>{
+        const id = ev.currentTarget.getAttribute('data-revoke');
+        if (!confirm('Revocar key '+id+' ?')) return;
+        try {
+          if (MOCK_MODE) {
+            alert('Modo mock: key revocada (simulado)');
+            MOCK.keys = MOCK.keys.filter(x=>String(x.id)!==String(id) && x.hint!==id);
+            loadKeys(); loadStats();
+            return;
+          }
+          await safeFetch(API.revoke, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key_id:id})});
+          alert('Revocada.');
+          await refreshAll();
+        } catch(e){ alert('Error al revocar'); console.error(e) }
+      });
+    });
+
+  } catch(e){
+    console.error('loadKeys',e);
+    tbody.innerHTML = '<tr><td colspan="6">Error cargando keys</td></tr>';
+  }
+}
+
+/* Load blacklist */
+async function loadBlacklist() {
+  const tbody = qs('#tbl-black tbody');
+  tbody.innerHTML = '<tr><td colspan="4">Cargando...</td></tr>';
+  try {
+    const data = MOCK_MODE ? MOCK.blacklist : await safeFetch(API.blacklist);
+    tbody.innerHTML = '';
+    (data || []).forEach(b=>{
+      const date = b.blacklisted_at ? new Date(b.blacklisted_at*1000).toLocaleString() : '-';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="hint">${b.hwid}</td><td>${b.reason||'—'}</td><td>${date}</td><td><button class="small btn-danger" data-unblack="${b.hwid}">Quitar</button></td>`;
+      tbody.appendChild(tr);
+    });
+    tbody.querySelectorAll('button[data-unblack]').forEach(btn=>{
+      btn.addEventListener('click',async ev=>{
+        const hwid = ev.currentTarget.getAttribute('data-unblack');
+        if (!confirm('Quitar HWID de blacklist? '+hwid)) return;
+        try {
+          if (MOCK_MODE) {
+            MOCK.blacklist = MOCK.blacklist.filter(x=>x.hwid!==hwid);
+            loadBlacklist(); loadStats();
+            return;
+          }
+          await safeFetch(API.blacklist, {method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({hwid})});
+          await refreshAll();
+        } catch(e){ alert('Error'); console.error(e) }
+      });
+    });
+  } catch(e){ console.error(e); tbody.innerHTML = '<tr><td colspan="4">Error cargando blacklist</td></tr>' }
+}
+
+/* Load logs */
+async function loadLogs(filters={}) {
+  const tbody = qs('#tbl-logs tbody');
+  tbody.innerHTML = '<tr><td colspan="7">Cargando...</td></tr>';
+  try {
+    const qsparams = new URLSearchParams(filters).toString();
+    const data = MOCK_MODE ? MOCK.logs : await safeFetch(API.logs + (qsparams?('?'+qsparams):''));
+    tbody.innerHTML = '';
+    (data || []).forEach((r,i)=>{
+      const d = r.timestamp ? new Date(r.timestamp).toLocaleString() : (r.ts ? new Date(r.ts*1000).toLocaleString() : '-');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${i+1}</td><td>${r.action}</td><td class="hint">${r.key||r.key_hint||'—'}</td><td>${r.discord||r.username||'—'}</td><td class="hint">${r.hwid||'—'}</td><td>${r.ip||'—'}</td><td>${d}</td>`;
+      tbody.appendChild(tr);
+    });
+  } catch(e){ console.error('logs',e); tbody.innerHTML = '<tr><td colspan="7">Error cargando logs</td></tr>' }
+}
+
+/* Generate keys */
+async function generateKeys() {
+  const qty = Number($('gen-qty').value)||1;
+  const days = Number($('gen-days').value)||0;
+  const bind = $('gen-bind').value;
+  const area = $('generated-area');
+  area.innerHTML = 'Generando...';
+  try {
+    if (MOCK_MODE) {
+      const keys = [];
+      for(let i=0;i<qty;i++){
+        const plain = 'MOCK-' + Math.random().toString(36).slice(2,10).toUpperCase();
+        const hint = plain.split('-')[1];
+        keys.push({plain,hint,expires: days===0 ? 'Perpetua' : new Date(Date.now()+days*24*3600*1000).toLocaleString()});
+      }
+      showGenerated(keys);
+      // add to mock list
+      MOCK.keys = MOCK.keys.concat(keys.map((k,idx)=>({id:Date.now()+idx,hint:k.plain,owner:'manual',expires:days?Math.floor(Date.now()/1000)+days*24*3600:9999999999,uses:0,created:Math.floor(Date.now()/1000)})));
+      loadKeys(); loadStats();
+      return;
+    }
+
+    const res = await safeFetch(API.generate, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({quantity:qty,days:days,bind:bind})});
+    // expected {keys:[{plain,hint,expires_at},...]}
+    showGenerated(res.keys || []);
+    await refreshAll();
+  } catch(e){ console.error('gen',e); area.innerHTML = '<div style="color:#ff8b8b">Error generando keys</div>' }
+}
+
+/* Show generated keys (one-time display) */
+function showGenerated(keys){
+  const area = $('generated-area');
+  area.innerHTML = '';
+  if(!keys || keys.length===0){ area.innerHTML='<div class="muted">No keys generadas</div>'; return }
+  keys.forEach(k=>{
+    const wrap = document.createElement('div');
+    wrap.className = 'card';
+    wrap.style.marginTop = '8px';
+    wrap.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div>
+        <div style="font-size:13px" class="muted">Hint</div>
+        <div class="hint">${k.hint || (k.plain && k.plain.slice(0,16)) || '—'}</div>
+        <div style="margin-top:6px;font-size:12px" class="muted">Expira: ${k.expires || k.expires_at || 'Perpetua'}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:monospace;font-size:14px">${k.plain || k.hint || '—'}</div>
+        <div style="margin-top:6px">
+          <button class="small" data-copy="${k.plain||k.hint}">Copiar</button>
+        </div>
+      </div>
+    </div>`;
+    area.appendChild(wrap);
+  });
+  area.querySelectorAll('button[data-copy]').forEach(btn=>{
+    btn.addEventListener('click',ev=>{
+      const v = ev.currentTarget.getAttribute('data-copy')||'';
+      navigator.clipboard.writeText(v).then(()=>alert('Key copiada'));
+    });
+  });
+}
+
+/* Add to blacklist */
+async function addBlacklist() {
+  const hwid = $('black-hwid').value.trim();
+  if(!hwid){ alert('Introduce HWID'); return }
+  if (MOCK_MODE) {
+    MOCK.blacklist.push({hwid,reason:'manual',blacklisted_at:Math.floor(Date.now()/1000)});
+    loadBlacklist(); loadStats();
+    $('black-hwid').value='';
+    return;
+  }
+  try {
+    await safeFetch(API.blacklist, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hwid,reason:'manual'})});
+    await refreshAll(); $('black-hwid').value='';
+  } catch(e){ alert('Error añadiendo a blacklist'); console.error(e) }
+}
+
+/* Simple CSV export (logs) */
+async function exportCSV() {
+  try {
+    const data = MOCK_MODE ? MOCK.logs : await safeFetch(API.logs);
+    if(!data || data.length===0){ alert('Sin datos'); return }
+    const rows = data.map(r => [r.timestamp ? new Date(r.timestamp).toISOString() : '', r.action, r.key||r.key_hint||'', r.discord||r.username||'', r.hwid||'', r.ip||'']);
+    const header = ['ts','action','key','user','hwid','ip'];
+    const csv = [header.join(',')].concat(rows.map(r=>r.map(c=>`"${String(c||'').replace(/"/g,'""')}"`).join(','))).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='logs.csv'; a.click(); URL.revokeObjectURL(url);
+  } catch(e){ alert('Error export CSV'); console.error(e) }
+}
+
+/* Refresh everything */
+async function refreshAll(){
+  await Promise.all([loadStats(), loadKeys(), loadBlacklist(), loadLogs()]);
+}
+
+/* UI events */
+$('btn-refresh').addEventListener('click', refreshAll);
+$('btn-export').addEventListener('click', exportCSV);
+$('btn-generate').addEventListener('click', generateKeys);
+$('btn-clear-gen').addEventListener('click', ()=>{$('generated-area').innerHTML='';$('gen-qty').value=1;$('gen-days').value=30;$('gen-bind').value='none'});
+$('btn-add-black').addEventListener('click', addBlacklist);
+$('btn-filter').addEventListener('click', ()=> loadLogs({discord: $('filter-discord').value.trim(), hwid: $('filter-hwid').value.trim()}));
+$('btn-clear').addEventListener('click', ()=>{ $('filter-discord').value='';$('filter-hwid').value=''; loadLogs(); });
+
+/* Initial startup */
+(async function init(){
+  try {
+    await checkBackend();
+  } catch(e){ console.warn('checkBackend failed',e) }
+  await refreshAll();
+})();
+</script>
+</body>
+</html>
